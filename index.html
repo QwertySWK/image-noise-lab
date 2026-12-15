@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Noise Lab — เติม &amp; ถอด Noise ภาพ</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+        </div>
+        <div>
+          <h1>Image Noise Lab</h1>
+          <span class="subtitle">Noise Generator &amp; Multi-Algorithm Denoiser</span>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <nav class="tab-switcher" role="tablist" aria-label="โหมดการทำงาน">
+        <button id="tab-noise" class="tab-btn active" role="tab" aria-selected="true" data-tab="noise">
+          <span class="tab-dot"></span>
+          เติม Noise (Generator)
+        </button>
+        <button id="tab-denoise" class="tab-btn" role="tab" aria-selected="false" data-tab="denoise">
+          <span class="tab-dot"></span>
+          ถอด Noise (Denoiser)
+        </button>
+      </nav>
+
+      <!-- Global Image Actions -->
+      <div class="top-actions">
+        <div class="sample-picker">
+          <label for="sample-select" class="sr-only">ภาพตัวอย่าง</label>
+          <select id="sample-select" title="เลือกภาพตัวอย่าง">
+            <option value="" disabled>เลือกภาพตัวอย่าง...</option>
+            <option value="studio" selected>ตัวอย่าง: Studio Shapes</option>
+            <option value="landscape">ตัวอย่าง: Mountain Dusk</option>
+            <option value="checker">ตัวอย่าง: Resolution Grid</option>
+          </select>
+        </div>
+        <label class="btn btn-secondary upload-btn" for="file-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          อัปโหลดภาพ
+        </label>
+        <input id="file-input" type="file" accept="image/*" hidden />
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Control Sidebar -->
+      <aside class="sidebar">
+        <!-- PANEL 1: NOISE GENERATOR -->
+        <section id="panel-noise" class="control-panel active" aria-labelledby="tab-noise">
+          <div class="panel-header">
+            <h2>ตั้งค่าการเติม Noise</h2>
+            <p class="panel-desc">ปรับพารามิเตอร์และดูผลลัพธ์แบบเรียลไทม์</p>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">ประเภท Noise</label>
+            <div class="segmented" id="noise-type-group">
+              <button type="button" class="seg-btn active" data-noise-type="gaussian">Gaussian</button>
+              <button type="button" class="seg-btn" data-noise-type="saltpepper">Salt &amp; Pepper</button>
+              <button type="button" class="seg-btn" data-noise-type="both">ผสมทั้งคู่</button>
+            </div>
+          </div>
+
+          <!-- Gaussian Controls -->
+          <div id="gaussian-controls" class="param-card">
+            <div class="card-title">
+              <span>Gaussian Noise</span>
+              <span class="badge">Normal Distribution</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="gauss-sigma">ความแรง (Sigma / Std Dev)</label>
+                <span id="gauss-sigma-val" class="val-pill">25</span>
+              </div>
+              <input id="gauss-sigma" type="range" min="0" max="100" step="1" value="25" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="gauss-mean">ค่าเฉลี่ย (Mean / Brightness Shift)</label>
+                <span id="gauss-mean-val" class="val-pill">0</span>
+              </div>
+              <input id="gauss-mean" type="range" min="-50" max="50" step="1" value="0" />
+            </div>
+
+            <div class="toggle-field">
+              <label for="gauss-mono">รูปแบบ Noise</label>
+              <select id="gauss-mono">
+                <option value="color" selected>Color Noise (RGB อิสระ)</option>
+                <option value="mono">Monochrome (ขาว-ดำเท่ากันทุกช่องสี)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Salt & Pepper Controls -->
+          <div id="sp-controls" class="param-card hidden">
+            <div class="card-title">
+              <span>Salt &amp; Pepper Noise</span>
+              <span class="badge">Impulse Noise</span>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="sp-density">ความหนาแน่น (Density %)</label>
+                <span id="sp-density-val" class="val-pill">5.0%</span>
+              </div>
+              <input id="sp-density" type="range" min="0" max="50" step="0.5" value="5" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="sp-ratio">สัดส่วน Salt (ขาว) vs Pepper (ดำ)</label>
+                <span id="sp-ratio-val" class="val-pill">50% / 50%</span>
+              </div>
+              <input id="sp-ratio" type="range" min="0" max="100" step="5" value="50" />
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button id="reroll-noise-btn" type="button" class="btn btn-secondary full-width">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10" />
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              สุ่มรูปแบบ Noise ใหม่ (New Seed)
+            </button>
+            <button id="send-to-denoiser-btn" type="button" class="btn btn-primary full-width">
+              ส่งภาพนี้ไปหน้าถอด Noise →
+            </button>
+          </div>
+        </section>
+
+        <!-- PANEL 2: IMAGE DENOISER -->
+        <section id="panel-denoise" class="control-panel" aria-labelledby="tab-denoise">
+          <div class="panel-header">
+            <h2>ตั้งค่าการถอด Noise</h2>
+            <p class="panel-desc">เลือกอัลกอริทึมและปรับค่าเพื่อลดสัญญาณรบกวน</p>
+          </div>
+
+          <div class="source-banner" id="denoise-source-banner">
+            <span class="source-dot"></span>
+            <span id="denoise-source-text">ต้นฉบับ: ภาพตัวอย่าง (Studio Shapes)</span>
+            <button id="reset-ground-truth-btn" type="button" class="link-btn hidden" title="ใช้ภาพต้นฉบับเดิมโดยตรง">ล้าง Noise</button>
+          </div>
+
+          <div class="control-group">
+            <label for="denoise-algo" class="group-label">อัลกอริทึม (Algorithm)</label>
+            <select id="denoise-algo" class="algo-select">
+              <option value="mean">Mean / Box Filter (ค่าเฉลี่ย)</option>
+              <option value="gaussian">Gaussian Filter (เบลอเกาส์เซียน)</option>
+              <option value="median" selected>Median Filter (ค่ามัธยฐาน)</option>
+              <option value="bilateral">Bilateral Filter (รักษาขอบภาพ)</option>
+              <option value="nlm">Non-Local Means (NLM — เทียบแพทช์)</option>
+              <option value="erosion">Erosion (กร่อนภาพ / ลดจุดขาว Salt)</option>
+              <option value="dilation">Dilation (ขยายภาพ / อุดจุดดำ Pepper)</option>
+              <option value="opening">Morphological Opening (Erosion → Dilation)</option>
+              <option value="closing">Morphological Closing (Dilation → Erosion)</option>
+            </select>
+            <p id="algo-hint" class="algo-hint"></p>
+          </div>
+
+          <!-- Algorithm Parameters -->
+          <div class="param-card" id="denoise-params-card">
+            <!-- Mean / Gaussian / Median Kernel Size -->
+            <div class="slider-field" id="field-kernel">
+              <div class="slider-head">
+                <label for="denoise-kernel">ขนาด Kernel (Window Size)</label>
+                <span id="denoise-kernel-val" class="val-pill">3×3</span>
+              </div>
+              <input id="denoise-kernel" type="range" min="3" max="11" step="2" value="3" />
+            </div>
+
+            <!-- Gaussian Sigma -->
+            <div class="slider-field hidden" id="field-gsigma">
+              <div class="slider-head">
+                <label for="denoise-gsigma">Spatial Sigma (σ)</label>
+                <span id="denoise-gsigma-val" class="val-pill">1.5</span>
+              </div>
+              <input id="denoise-gsigma" type="range" min="0.5" max="5.0" step="0.1" value="1.5" />
+            </div>
+
+            <!-- Bilateral Spatial & Range Sigma -->
+            <div class="slider-field hidden" id="field-bsigma-s">
+              <div class="slider-head">
+                <label for="denoise-bsigma-s">Spatial Sigma (ระยะห่างพิกเซล)</label>
+                <span id="denoise-bsigma-s-val" class="val-pill">4</span>
+              </div>
+              <input id="denoise-bsigma-s" type="range" min="1" max="15" step="1" value="4" />
+            </div>
+
+            <div class="slider-field hidden" id="field-bsigma-r">
+              <div class="slider-head">
+                <label for="denoise-bsigma-r">Range Sigma (ความต่างสีที่ยอมรับ)</label>
+                <span id="denoise-bsigma-r-val" class="val-pill">40</span>
+              </div>
+              <input id="denoise-bsigma-r" type="range" min="5" max="150" step="5" value="40" />
+            </div>
+
+            <!-- NLM Parameters -->
+            <div class="slider-field hidden" id="field-nlm-h">
+              <div class="slider-head">
+                <label for="denoise-nlm-h">ความแรงการกรอง (h)</label>
+                <span id="denoise-nlm-h-val" class="val-pill">20</span>
+              </div>
+              <input id="denoise-nlm-h" type="range" min="5" max="60" step="1" value="20" />
+            </div>
+
+            <div class="slider-field hidden" id="field-nlm-patch">
+              <div class="slider-head">
+                <label for="denoise-nlm-patch">ขนาด Patch (Patch Radius)</label>
+                <span id="denoise-nlm-patch-val" class="val-pill">1 (3×3)</span>
+              </div>
+              <input id="denoise-nlm-patch" type="range" min="1" max="3" step="1" value="1" />
+            </div>
+
+            <div class="slider-field hidden" id="field-nlm-search">
+              <div class="slider-head">
+                <label for="denoise-nlm-search">รัศมีการค้นหา (Search Radius)</label>
+                <span id="denoise-nlm-search-val" class="val-pill">5 (11×11)</span>
+              </div>
+              <input id="denoise-nlm-search" type="range" min="3" max="9" step="1" value="5" />
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button id="apply-denoise-btn" type="button" class="btn btn-primary full-width">
+              ประมวลผลถอด Noise
+            </button>
+          </div>
+        </section>
+
+        <!-- SHARED DOWNLOAD SECTION -->
+        <section class="download-box">
+          <div class="card-title">
+            <span>ดาวน์โหลดผลลัพธ์</span>
+            <span id="image-dims-badge" class="badge">0 × 0</span>
+          </div>
+
+          <div class="download-row">
+            <div class="format-select-wrap">
+              <label for="export-format">รูปแบบไฟล์</label>
+              <select id="export-format">
+                <option value="image/png" selected>PNG (ไม่สูญเสียคุณภาพ)</option>
+                <option value="image/jpeg">JPEG (ไฟล์เล็ก)</option>
+                <option value="image/webp">WebP (ทันสมัย)</option>
+              </select>
+            </div>
+            <div id="export-quality-wrap" class="quality-wrap hidden">
+              <div class="slider-head">
+                <label for="export-quality">คุณภาพ</label>
+                <span id="export-quality-val" class="val-pill">92%</span>
+              </div>
+              <input id="export-quality" type="range" min="10" max="100" step="1" value="92" />
+            </div>
+          </div>
+
+          <button id="download-btn" type="button" class="btn btn-accent full-width">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            บันทึกภาพผลลัพธ์
+          </button>
+        </section>
+      </aside>
+
+      <!-- Right Preview Stage -->
+      <section class="preview-stage">
+        <!-- Preview Toolbar -->
+        <div class="preview-toolbar">
+          <div class="view-modes" role="group" aria-label="โหมดการแสดงผล">
+            <button type="button" class="view-btn active" data-view="split">Split Slider</button>
+            <button type="button" class="view-btn" data-view="side">เทียบซ้าย-ขวา</button>
+            <button type="button" class="view-btn" data-view="after">ดูผลลัพธ์เดี่ยว</button>
+            <button type="button" class="view-btn" data-view="before">ดูภาพก่อนทำ</button>
+          </div>
+
+          <div class="zoom-controls">
+            <button id="zoom-out-btn" type="button" class="icon-btn" title="ซูมออก">−</button>
+            <span id="zoom-label" class="zoom-label">Fit</span>
+            <button id="zoom-in-btn" type="button" class="icon-btn" title="ซูมเข้า">+</button>
+            <button id="zoom-fit-btn" type="button" class="btn-mini" title="พอดีหน้าจอ">Fit</button>
+            <button id="zoom-100-btn" type="button" class="btn-mini" title="ขนาดจริง 100%">100%</button>
+          </div>
+        </div>
+
+        <!-- Canvas Viewport -->
+        <div id="viewport" class="viewport" tabindex="0">
+          <!-- Dropzone Overlay -->
+          <div id="drop-overlay" class="drop-overlay hidden">
+            <div class="drop-card">วางไฟล์ภาพที่นี่เพื่อเปิดใช้งาน</div>
+          </div>
+
+          <!-- Processing Indicator -->
+          <div id="processing-overlay" class="processing-overlay hidden">
+            <div class="spinner"></div>
+            <span id="processing-text">กำลังประมวลผล...</span>
+          </div>
+
+          <!-- Split / Single Stage -->
+          <div id="canvas-stage" class="canvas-stage">
+            <div id="zoom-wrapper" class="zoom-wrapper">
+              <div id="split-container" class="split-container">
+                <canvas id="canvas-before"></canvas>
+                <div id="after-clip" class="after-clip">
+                  <canvas id="canvas-after"></canvas>
+                </div>
+                <div id="split-divider" class="split-divider" aria-label="ตัวเลื่อนเปรียบเทียบ">
+                  <div class="split-handle">↔</div>
+                </div>
+                <span id="label-before" class="corner-label left">Before</span>
+                <span id="label-after" class="corner-label right">After</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Stage -->
+          <div id="side-stage" class="side-stage hidden">
+            <div class="side-pane">
+              <div class="side-pane-header">Before (ก่อนประมวลผล)</div>
+              <div class="side-canvas-wrap">
+                <canvas id="canvas-side-before"></canvas>
+              </div>
+            </div>
+            <div class="side-pane">
+              <div class="side-pane-header">After (ผลลัพธ์)</div>
+              <div class="side-canvas-wrap">
+                <canvas id="canvas-side-after"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Metrics Bar -->
+        <footer class="metrics-bar">
+          <div class="metric-item" title="Peak Signal-to-Noise Ratio (ยิ่งสูงยิ่งใกล้เคียงต้นฉบับ)">
+            <span class="metric-label">PSNR (เทียบต้นฉบับ):</span>
+            <span id="metric-psnr" class="metric-value">—</span>
+          </div>
+          <div class="metric-item" title="Mean Squared Error (ยิ่งต่ำยิ่งดี)">
+            <span class="metric-label">MSE:</span>
+            <span id="metric-mse" class="metric-value">—</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">เวลาประมวลผล:</span>
+            <span id="metric-time" class="metric-value">—</span>
+          </div>
+          <div class="metric-tip">
+            ลากเมาส์เพื่อเลื่อนภาพเมื่อซูม • ลากเส้นแบ่งเพื่อเทียบ Before/After • วางไฟล์ภาพ (Drag &amp; Drop) ได้ทันที
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
